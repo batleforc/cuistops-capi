@@ -1,0 +1,38 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: che-cluster
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  project: default
+  source:
+    repoURL: 'https://github.com/batleforc/weebo-si'
+    path: 'all-in-one.argo/helm/cluster-tpl'
+    helm:
+      releaseName: che-cluster
+      valuesObject:
+        certificate:
+          enabled: false
+        externalSecrets:
+          enabled: false
+        argo:
+          external:
+            enabled: false
+        cluster:
+          kubevirt:
+            storageClassName: longhorn
+          controlPlane:
+            replicas: 1
+            ram: 12Gi
+          worker:
+            replicas: 0
+        monitoring:
+          enabled: false
+  destination:
+    name: in-cluster
+    namespace: 'che'
+  syncPolicy:
+    syncOptions:
+    - RespectIgnoreDifferences=true

@@ -1,0 +1,23 @@
+version: '3'
+
+env:
+  KUBECONFIG: "kubeconfig"
+
+tasks:
+  kubectl:
+    cmds:
+      - kubectl {{ .CLI_ARGS }}
+    silent: true
+  k9s:
+    cmds:
+      - k9s {{ .CLI_ARGS }}
+    silent: true
+  argo-pwd:
+    cmds:
+      - kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath="{.data.password}" | base64 -d
+  argo-forward:
+    cmds:
+      - kubectl port-forward svc/argocd-server -n argocd 8080:443
+  cilium:
+    cmds:
+      - cilium-cli {{ .CLI_ARGS }}

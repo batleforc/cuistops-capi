@@ -1,0 +1,63 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: traefik
+  namespace: argocd
+  finalizers:
+  - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  syncPolicy:
+    automated: {}
+    syncOptions:
+    - CreateNamespace=true
+  source:
+    chart: traefik
+    repoURL: https://traefik.github.io/charts
+    targetRevision: 37.0.0
+    helm:
+      releaseName: traefik
+      valuesObject:
+        metrics:
+          addInternals: true
+        ports:
+          websecure:
+            respondingTimeouts:
+              readTimeout: 180s   # @schema type:[string, integer, null]
+              writeTimeout: 180s   # @schema type:[string, integer, null]
+              idleTimeout: 180s   # @schema type:[string, integer, null]
+        ingressRoute:
+          dashboard:
+
+            enabled: true
+            matchRule: Host(`cuistops.localhost`) && (PathPrefix(`/dashboard`) || PathPrefix(`/api`))
+            entryPoints:
+            - web
+        service:
+          annotations:
+            lbipam.cilium.io/sharing-key: "weebo-gate"
+            lbipam.cilium.io/sharing-cross-namespace: "*"
+        logs:
+          general:
+            format: json
+          access:
+            enabled: true
+            format: json
+            fields:
+              headers:
+                defaultMode: keep
+                names:
+                  Authorization: redact
+        providers:
+          kubernetesCRD:
+            enabled: true
+            allowCrossNamespace: true
+          kubernetesIngress:
+            enabled: true
+            allowEmptyServices: true
+            allowExternalNameServices: true
+            publishedService:
+              enabled: true
+  destination:
+    name: "in-cluster"
+    namespace: traefik
